@@ -25,13 +25,8 @@ DEBUG = os.environ.get("DEBUG", "0") == "1"
 TESTING = "test" in sys.argv
 
 SECRET_KEY = os.environ.get("SECRET_KEY", "")
-# Password unica per entrare, al posto degli account.
-SPESA_PASSWORD = "" if TESTING else os.environ.get("SPESA_PASSWORD", "").strip()
-if not (DEBUG or TESTING):
-    if not SECRET_KEY:
-        raise ImproperlyConfigured("Manca SECRET_KEY nel file .env")
-    if not SPESA_PASSWORD:
-        raise ImproperlyConfigured("Manca SPESA_PASSWORD nel file .env")
+if not (SECRET_KEY or DEBUG or TESTING):
+    raise ImproperlyConfigured("Manca SECRET_KEY nel file .env")
 SECRET_KEY = SECRET_KEY or "solo-per-sviluppo"
 
 HOSTS = [h.strip() for h in os.environ.get("SPESA_HOST", "").split(",") if h.strip()]
@@ -40,7 +35,6 @@ CSRF_TRUSTED_ORIGINS = [f"https://{h}" for h in HOSTS]
 SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
 INSTALLED_APPS = [
-    "django.contrib.sessions",
     "whitenoise.runserver_nostatic",
     "django.contrib.staticfiles",
     "lista",
@@ -49,11 +43,9 @@ INSTALLED_APPS = [
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
     "whitenoise.middleware.WhiteNoiseMiddleware",
-    "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
-    "lista.accesso.PasswordMiddleware",
 ]
 
 ROOT_URLCONF = "spesa.urls"
@@ -96,6 +88,4 @@ STORAGES = {
     },
 }
 
-# Al supermercato non si vuole rifare l'accesso.
-SESSION_COOKIE_AGE = 60 * 60 * 24 * 180
-SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = bool(HOSTS) and not DEBUG
+CSRF_COOKIE_SECURE = bool(HOSTS) and not DEBUG

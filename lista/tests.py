@@ -1,7 +1,6 @@
 import json
 
-from django.core.cache import cache
-from django.test import TestCase, override_settings
+from django.test import TestCase
 
 from .models import Prodotto, Voce
 
@@ -79,28 +78,5 @@ class ListaTest(TestCase):
         self.azione("metti", nome="</script><b>", quantita=1)
         self.assertNotContains(self.client.get("/"), "</script><b>")
 
-
-@override_settings(SPESA_PASSWORD="pane-e-latte")
-class AccessoTest(TestCase):
-    def setUp(self):
-        cache.clear()
-
-    def test_senza_password_non_si_vede_niente(self):
-        self.assertRedirects(self.client.get("/"), "/entra/")
-        self.assertEqual(self.client.get("/api/stato/").status_code, 401)
-        self.assertEqual(self.client.post("/api/azione/").status_code, 401)
-
-    def test_password_giusta_e_sbagliata(self):
-        self.assertContains(self.client.post("/entra/", {"password": "no"}), "Password sbagliata")
-        self.assertRedirects(self.client.post("/entra/", {"password": "pane-e-latte"}), "/")
-        self.assertEqual(self.client.get("/").status_code, 200)
-
-    def test_troppi_tentativi(self):
-        for _ in range(20):
-            self.client.post("/entra/", {"password": "no"})
-        self.assertContains(self.client.post("/entra/", {"password": "pane-e-latte"}), "Troppi")
-
-    def test_cambiando_password_si_rientra(self):
-        self.client.post("/entra/", {"password": "pane-e-latte"})
-        with self.settings(SPESA_PASSWORD="nuova"):
-            self.assertRedirects(self.client.get("/"), "/entra/")
+    def test_si_apre_senza_password(self):
+        self.assertContains(self.client.get("/"), "Elenco spesa")

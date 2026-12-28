@@ -10,7 +10,7 @@ Elenco della spesa condiviso, pensato per il telefono. Django 5.2 e PostgreSQL.
 - **Finisci spesa** toglie le cose prese. Quelle che mancano restano in lista.
 - La luna e il sole passano da giorno a notte. All'inizio vale il tema del telefono.
 
-Chi ha la password vede lo stesso elenco, aggiornato ogni 10 secondi. Se cade la rete mentre la pagina è aperta si continua: le modifiche partono appena torna.
+Non c'è password: chi apre l'indirizzo vede e modifica lo stesso elenco, aggiornato ogni 10 secondi. Se cade la rete mentre la pagina è aperta si continua: le modifiche partono appena torna.
 
 ## Installazione sul VPS
 
@@ -22,8 +22,6 @@ sudo ~/apps/spesa/deploy/installa.sh
 ```
 
 Lo script crea utente e database `spesa` in Postgres, scrive `.env` con chiavi casuali, avvia l'app sulla prima porta libera a partire dalla 8018 e aggiunge il sito in fondo a `/etc/caddy/Caddyfile`, senza toccare gli altri. Prima ne salva una copia in `Caddyfile.prima-di-spesa`; se Caddy rifiuta la modifica, la annulla.
-
-La password per entrare è in `~/apps/spesa/.env`, alla riga `SPESA_PASSWORD`. Per cambiarla modifica il file e lancia `sudo systemctl restart spesa`: tutti dovranno inserire quella nuova.
 
 Per aggiornare a mano: `cd ~/apps/spesa && git pull && sudo ./deploy/aggiorna.sh`.
 

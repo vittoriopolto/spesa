@@ -29,7 +29,7 @@ if [ "$(stat -c %U .)" = root ]; then
 fi
 UTENTE=$(stat -c %U .)
 
-# La prima volta crea database, chiave e password, e li scrive in .env (che non va su GitHub).
+# La prima volta crea database e chiavi, e li scrive in .env (che non va su GitHub).
 if [ ! -f .env ]; then
     [ -z "$(postgres_sql -c "select 1 from pg_roles where rolname = 'spesa'")" ] ||
         errore "in Postgres esiste già un utente spesa ma manca .env: non tocco niente."
@@ -40,8 +40,6 @@ if [ ! -f .env ]; then
     PORTA_DB=$(postgres_sql -c 'show port')
     (umask 077; cat > .env.nuovo) <<FINE
 SECRET_KEY=$(casuale urlsafe 50)
-# Password per entrare, chiesta una volta su ogni dispositivo
-SPESA_PASSWORD=$(casuale hex 4)
 SPESA_HOST=$DOMINIO
 DB_NAME=spesa
 DB_USER=spesa
@@ -76,7 +74,7 @@ sed -e "s|@CARTELLA@|$CARTELLA|" -e "s|@UTENTE@|$UTENTE|" -e "s|@PORTA@|$PORTA|"
 systemctl daemon-reload
 systemctl enable spesa
 systemctl restart spesa
-curl -fs -o /dev/null --retry 15 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$PORTA/entra/" ||
+curl -fs -o /dev/null --retry 15 --retry-connrefused --retry-delay 1 "http://127.0.0.1:$PORTA/" ||
     errore "l'app non risponde. Mandami l'output di: journalctl -u spesa -n 40"
 
 # Aggiunge il sito in fondo al Caddyfile, senza toccare quelli già presenti.
@@ -93,10 +91,9 @@ else
     fi
 fi
 
-echo "La password per entrare è in $CARTELLA/.env, alla riga SPESA_PASSWORD."
 echo "Aspetto il certificato https..."
 for _ in 1 2 3 4 5 6 7 8 9 10; do
-    if curl -fsS -o /dev/null --max-time 5 "https://$DOMINIO/entra/" 2>/dev/null; then
+    if curl -fsS -o /dev/null --max-time 5 "https://$DOMINIO/" 2>/dev/null; then
         echo "Fatto: https://$DOMINIO"
         exit 0
     fi

@@ -27,7 +27,6 @@ jobs:
     env:
       DB_PASSWORD: solo-per-i-test
       SECRET_KEY: solo-per-i-test
-      SPESA_PASSWORD: solo-per-i-test
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7

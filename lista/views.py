@@ -1,13 +1,12 @@
 import json
 
 from django.http import JsonResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import render
 from django.templatetags.static import static
 from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .accesso import ha_accesso, prova_password
 from .models import NOME_MAX, QUANTITA_MAX, Prodotto, Voce, chiave, pulisci
 
 
@@ -103,23 +102,6 @@ def api_azione(request):
     except (ValueError, KeyError, TypeError, AttributeError):
         return JsonResponse({"errore": "Richiesta non valida."}, status=400)
     return JsonResponse(stato())
-
-
-@never_cache
-def entra(request):
-    if ha_accesso(request):
-        return redirect("lista")
-    errore = None
-    if request.method == "POST":
-        esito = prova_password(request, request.POST.get("password", ""))
-        if esito:
-            return redirect("lista")
-        errore = (
-            "Password sbagliata, riprova."
-            if esito is False
-            else "Troppi tentativi: riprova tra dieci minuti."
-        )
-    return render(request, "lista/entra.html", {"errore": errore})
 
 
 @require_GET

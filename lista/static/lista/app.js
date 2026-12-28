@@ -71,8 +71,8 @@
 
   const chiedi = async (url, opzioni) => {
     const risposta = await fetch(url, { ...opzioni, signal: AbortSignal.timeout(12000) });
-    if (risposta.status === 401 || risposta.status === 403) {
-      // Accesso scaduto: la coda resta salvata e riparte dopo l'ingresso.
+    if (risposta.status === 403) {
+      // Pagina rimasta aperta troppo a lungo: la coda è salvata e riparte dopo la ricarica.
       location.reload();
       return new Promise(() => {});
     }
