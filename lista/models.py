@@ -1,6 +1,7 @@
 from django.db import models
 
 NOME_MAX = 80
+NOTA_MAX = 120
 QUANTITA_MAX = 999
 
 
@@ -8,6 +9,10 @@ def pulisci(nome):
     """Spazi in ordine e iniziale maiuscola: " pane  integrale" -> "Pane integrale"."""
     nome = " ".join(nome.split())
     return nome[:1].upper() + nome[1:]
+
+
+def pulisci_nota(nota):
+    return " ".join(nota.split())
 
 
 def chiave(nome):
@@ -29,15 +34,21 @@ class Prodotto(models.Model):
 
 
 class Voce(models.Model):
-    """Una riga dell'elenco della spesa."""
+    """Una riga dell'elenco: lo stesso prodotto può comparire più volte, con note diverse."""
 
-    prodotto = models.OneToOneField(Prodotto, on_delete=models.CASCADE)
+    prodotto = models.ForeignKey(Prodotto, on_delete=models.CASCADE)
+    # La nota vive solo qui: sparisce con la riga e non entra nei suggerimenti.
+    nota = models.CharField(max_length=NOTA_MAX, blank=True, default="")
+    nota_chiave = models.CharField(max_length=NOTA_MAX * 2, blank=True, default="")
     quantita = models.PositiveSmallIntegerField(default=1)
     presa = models.BooleanField(default=False)
     aggiunta = models.DateTimeField(auto_now_add=True)
 
     class Meta:
         ordering = ["-aggiunta", "-pk"]
+        constraints = [
+            models.UniqueConstraint(fields=["prodotto", "nota_chiave"], name="voce_unica")
+        ]
 
     def __str__(self):
         return f"{self.prodotto} ×{self.quantita}"

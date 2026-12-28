@@ -20,14 +20,19 @@
   let aperto = false;
   let quanti = 1;
 
-  // Stesse regole di pulisci() e chiave() in models.py
+  // Stesse regole di pulisci(), pulisci_nota() e chiave() in models.py
   const pulisci = (nome) => {
     const n = nome.trim().replace(/\s+/g, " ");
     return n.slice(0, 1).toUpperCase() + n.slice(1);
   };
   const chiave = (nome) => pulisci(nome).toLowerCase();
   const senzaAccenti = (t) => t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-  const trova = (nome) => voci.find((v) => chiave(v.nome) === chiave(nome));
+  const pulisciNota = (nota) => (nota || "").trim().replace(/\s+/g, " ");
+  // Una riga si riconosce da nome e nota: lo stesso prodotto può starci più volte.
+  const stessa = (a, b) =>
+    chiave(a.nome) === chiave(b.nome) &&
+    pulisciNota(a.nota).toLowerCase() === pulisciNota(b.nota).toLowerCase();
+  const trova = (riga) => voci.find((v) => stessa(v, riga));
 
   // --- Azioni: subito sullo schermo, poi al server. Senza rete aspettano in coda. ---
   let coda = memoria.leggi("spesa-coda", []);
@@ -35,19 +40,23 @@
   let versione = 0; // cambia a ogni azione: scarta le risposte ormai vecchie
 
   const applica = (a) => {
-    const voce = a.nome && trova(a.nome);
+    const voce = a.nome && trova(a);
     if (a.azione === "metti") {
       if (voce) Object.assign(voce, { quantita: a.quantita, presa: false });
       else {
         const noto = prodotti.find((p) => chiave(p) === chiave(a.nome));
         if (!noto) prodotti.push(pulisci(a.nome));
-        voci.unshift({ nome: noto || pulisci(a.nome), quantita: a.quantita, presa: false });
+        voci.unshift({ nome: noto || pulisci(a.nome), nota: pulisciNota(a.nota), quantita: a.quantita, presa: false });
       }
     }
     if (a.azione === "quantita" && voce) voce.quantita = a.quantita;
     if (a.azione === "segna" && voce) voce.presa = a.presa;
     if (a.azione === "cancella") voci = voci.filter((v) => v !== voce);
-    if (a.azione === "finisci") voci = voci.filter((v) => !(v.presa && a.nomi.includes(v.nome)));
+    if (a.azione === "finisci") {
+      // "nomi": azioni rimaste in coda da prima che ci fossero le note.
+      const finite = a.voci || a.nomi.map((nome) => ({ nome }));
+      voci = voci.filter((v) => !(v.presa && finite.some((f) => stessa(f, v))));
+    }
   };
 
   const esegui = (azione) => {
@@ -149,27 +158,30 @@
 
   const riga = (v) => {
     const nome = el("span", "nome", v.nome);
+    if (v.nota) nome.append(el("small", "", v.nota));
+    const { nome: n, nota } = v;
+    const intero = nota ? `${n}, ${nota}` : n;
     const numero = () => el("span", "numero", "×" + v.quantita);
     if (v.presa) {
       return el("li", "presa", nome, numero(),
         el("span", "stato", icona("ok"), "Preso"),
-        tasto("rimetti", `Rimetti in lista ${v.nome}`,
-          () => esegui({ azione: "segna", nome: v.nome, presa: false }), icona("rimetti"), "Rimetti"));
+        tasto("rimetti", `Rimetti in lista ${intero}`,
+          () => esegui({ azione: "segna", nome: n, nota, presa: false }), icona("rimetti"), "Rimetti"));
     }
     if (inSpesa) {
       return el("li", "", nome, numero(),
-        tasto("ce", `C'è: ${v.nome}`,
-          () => esegui({ azione: "segna", nome: v.nome, presa: true }), icona("ok"), "C'è"));
+        tasto("ce", `C'è: ${intero}`,
+          () => esegui({ azione: "segna", nome: n, nota, presa: true }), icona("ok"), "C'è"));
     }
-    const cambia = (d) => () => esegui({ azione: "quantita", nome: v.nome, quantita: v.quantita + d });
-    const meno = tasto("", `Meno ${v.nome}`, cambia(-1), icona("meno"));
-    const piu = tasto("", `Più ${v.nome}`, cambia(1), icona("piu"));
+    const cambia = (d) => () => esegui({ azione: "quantita", nome: n, nota, quantita: v.quantita + d });
+    const meno = tasto("", `Meno ${intero}`, cambia(-1), icona("meno"));
+    const piu = tasto("", `Più ${intero}`, cambia(1), icona("piu"));
     meno.disabled = v.quantita <= 1;
     piu.disabled = v.quantita >= QUANTITA_MAX;
     return el("li", "", nome,
       el("div", "quantita", meno, el("output", "", String(v.quantita)), piu),
-      tasto("togli", `Cancella ${v.nome}`, () => conferma(`Vuoi cancellare «${v.nome}» dall'elenco?`, "Cancella",
-        () => esegui({ azione: "cancella", nome: v.nome }), true), icona("x")));
+      tasto("togli", `Cancella ${intero}`, () => conferma(`Vuoi cancellare «${n}»${nota ? ` (${nota})` : ""} dall'elenco?`, "Cancella",
+        () => esegui({ azione: "cancella", nome: n, nota }), true), icona("x")));
   };
 
   function disegna() {
@@ -222,8 +234,9 @@
     const trovati = [...inizio, ...parola].slice(0, SUGGERIMENTI_MAX).map(([p, da]) => {
       const a = da + testo.length;
       const b = tasto("", "", scegli(p), el("span", "", p.slice(0, da), el("b", "", p.slice(da, a)), p.slice(a)));
-      const voce = trova(p);
-      if (voce) b.append(el("small", "", voce.presa ? "già preso" : `in lista ×${voce.quantita}`));
+      const righe = voci.filter((v) => chiave(v.nome) === chiave(p));
+      const totale = righe.reduce((somma, v) => somma + (v.presa ? 0 : v.quantita), 0);
+      if (righe.length) b.append(el("small", "", totale ? `in lista ×${totale}` : "già preso"));
       return b;
     });
     if (!trovati.length) {
@@ -252,13 +265,14 @@
   function metti() {
     const nome = pulisci($("nome").value);
     if (nome) {
-      // Se c'è già da prendere, le quantità si sommano.
-      const voce = trova(nome);
+      const nota = pulisciNota($("nota").value);
+      // Se la stessa cosa con la stessa nota c'è già da prendere, le quantità si sommano.
+      const voce = trova({ nome, nota });
       const totale = quanti + (voce && !voce.presa ? voce.quantita : 0);
-      $("nome").value = "";
+      $("nome").value = $("nota").value = "";
       const quantita = Math.min(totale, QUANTITA_MAX);
       quanti = 1;
-      esegui({ azione: "metti", nome, quantita });
+      esegui({ azione: "metti", nome, nota, quantita });
       scrollTo({ top: 0 });
     }
     $("nome").focus();
@@ -285,14 +299,14 @@
   };
   $("modo").onclick = () => {
     if (!inSpesa) return cambiaModo(true);
-    const nomi = voci.filter((v) => v.presa).map((v) => v.nome);
-    if (!nomi.length) return cambiaModo(false);
-    const mancano = voci.length - nomi.length;
+    const prese = voci.filter((v) => v.presa).map(({ nome, nota }) => ({ nome, nota }));
+    if (!prese.length) return cambiaModo(false);
+    const mancano = voci.length - prese.length;
     conferma(
-      (nomi.length === 1 ? "Tolgo dall'elenco la cosa presa" : `Tolgo dall'elenco le ${nomi.length} cose prese`) +
+      (prese.length === 1 ? "Tolgo dall'elenco la cosa presa" : `Tolgo dall'elenco le ${prese.length} cose prese`) +
       (mancano === 0 ? "." : mancano === 1 ? ". Quella che manca resta in lista." : `. Le ${mancano} che mancano restano in lista.`),
       "Finisci",
-      () => { esegui({ azione: "finisci", nomi }); cambiaModo(false); },
+      () => { esegui({ azione: "finisci", voci: prese }); cambiaModo(false); },
     );
   };
 

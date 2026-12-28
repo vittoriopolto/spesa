@@ -15,7 +15,7 @@ class ListaTest(TestCase):
 
     def test_un_prodotto_nuovo_entra_in_elenco_e_nei_suggerimenti(self):
         stato = self.azione("metti", nome="  salsa   tahina ", quantita=2)
-        self.assertEqual(stato["voci"], [{"nome": "Salsa tahina", "quantita": 2, "presa": False}])
+        self.assertEqual(stato["voci"], [{"nome": "Salsa tahina", "nota": "", "quantita": 2, "presa": False}])
         self.assertIn("Salsa tahina", stato["prodotti"])
 
     def test_un_prodotto_gia_noto_non_si_duplica(self):
@@ -27,7 +27,7 @@ class ListaTest(TestCase):
     def test_la_stessa_azione_rimandata_non_conta_due_volte(self):
         self.azione("metti", nome="Uova", quantita=3)
         stato = self.azione("metti", nome="Uova", quantita=3)
-        self.assertEqual(stato["voci"], [{"nome": "Uova", "quantita": 3, "presa": False}])
+        self.assertEqual(stato["voci"], [{"nome": "Uova", "nota": "", "quantita": 3, "presa": False}])
 
     def test_cambia_quantita(self):
         self.azione("metti", nome="Uova", quantita=1)
@@ -42,7 +42,7 @@ class ListaTest(TestCase):
         self.azione("metti", nome="Uova", quantita=1)
         self.azione("segna", nome="Uova", presa=True)
         stato = self.azione("metti", nome="Uova", quantita=2)
-        self.assertEqual(stato["voci"], [{"nome": "Uova", "quantita": 2, "presa": False}])
+        self.assertEqual(stato["voci"], [{"nome": "Uova", "nota": "", "quantita": 2, "presa": False}])
 
     def test_cancella_lascia_il_prodotto_nei_suggerimenti(self):
         self.azione("metti", nome="Salsa tahina", quantita=1)
@@ -54,8 +54,39 @@ class ListaTest(TestCase):
         for nome in ("Latte", "Uova", "Pane"):
             self.azione("metti", nome=nome, quantita=1)
         self.azione("segna", nome="Latte", presa=True)
-        stato = self.azione("finisci", nomi=["Latte", "Uova"])
+        stato = self.azione("finisci", voci=[{"nome": "Latte"}, {"nome": "Uova"}])
         self.assertEqual({v["nome"] for v in stato["voci"]}, {"Uova", "Pane"})
+
+    def test_lo_stesso_prodotto_due_volte_con_note_diverse(self):
+        self.azione("metti", nome="Colluttorio", quantita=1)
+        self.azione("metti", nome="Colluttorio", nota=" senza  alcol ", quantita=1)
+        stato = self.azione("metti", nome="colluttorio", nota="Senza alcol", quantita=2)
+        self.assertEqual(
+            [(v["nome"], v["nota"], v["quantita"]) for v in stato["voci"]],
+            [("Colluttorio", "senza alcol", 2), ("Colluttorio", "", 1)],
+        )
+        self.assertEqual(stato["prodotti"].count("Colluttorio"), 1)
+
+    def test_le_azioni_toccano_solo_la_riga_con_quella_nota(self):
+        self.azione("metti", nome="Colluttorio", quantita=1)
+        self.azione("metti", nome="Colluttorio", nota="alla menta", quantita=1)
+        stato = self.azione("segna", nome="Colluttorio", nota="alla menta", presa=True)
+        self.assertEqual([(v["nota"], v["presa"]) for v in stato["voci"]],
+                         [("alla menta", True), ("", False)])
+        voci = [{"nome": "Colluttorio", "nota": "alla menta"}]
+        stato = self.azione("finisci", voci=voci)
+        self.assertEqual([v["nota"] for v in stato["voci"]], [""])
+
+    def test_la_nota_non_resta_da_nessuna_parte(self):
+        self.azione("metti", nome="Colluttorio", nota="alla menta", quantita=1)
+        stato = self.azione("cancella", nome="Colluttorio", nota="alla menta")
+        self.assertNotIn("menta", json.dumps(stato))
+        self.assertFalse(Voce.objects.exists())
+
+    def test_una_pagina_aperta_da_prima_delle_note_finisce_la_spesa(self):
+        self.azione("metti", nome="Latte", quantita=1)
+        self.azione("segna", nome="Latte", presa=True)
+        self.assertEqual(self.azione("finisci", nomi=["Latte"])["voci"], [])
 
     def test_richieste_sbagliate(self):
         for dati in (
@@ -67,7 +98,10 @@ class ListaTest(TestCase):
             {"azione": "metti", "nome": 5, "quantita": 1},
             {"azione": "segna", "nome": "Latte", "presa": "si"},
             {"azione": "segna", "presa": True},
+            {"azione": "metti", "nome": "Latte", "nota": "x" * 121, "quantita": 1},
+            {"azione": "metti", "nome": "Latte", "nota": None, "quantita": 1},
             {"azione": "finisci", "nomi": [1]},
+            {"azione": "finisci", "voci": ["Latte"]},
             {"azione": "boh"},
         ):
             with self.subTest(dati):

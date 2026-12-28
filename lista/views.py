@@ -7,13 +7,27 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
-from .models import NOME_MAX, QUANTITA_MAX, Prodotto, Voce, chiave, pulisci
+from .models import (
+    NOME_MAX,
+    NOTA_MAX,
+    QUANTITA_MAX,
+    Prodotto,
+    Voce,
+    chiave,
+    pulisci,
+    pulisci_nota,
+)
 
 
 def stato():
     return {
         "voci": [
-            {"nome": v.prodotto.nome, "quantita": v.quantita, "presa": v.presa}
+            {
+                "nome": v.prodotto.nome,
+                "nota": v.nota,
+                "quantita": v.quantita,
+                "presa": v.presa,
+            }
             for v in Voce.objects.select_related("prodotto")
         ],
         "prodotti": list(Prodotto.objects.values_list("nome", flat=True)),
@@ -39,10 +53,13 @@ def api_stato(request):
 
 def _metti(dati):
     """Mette un prodotto in elenco (o ce lo rimette) con la quantità indicata."""
-    nome = pulisci(dati["nome"])
+    nome, nota = pulisci(dati["nome"]), pulisci_nota(dati.get("nota", ""))
     prodotto, _ = Prodotto.objects.get_or_create(chiave=chiave(nome), defaults={"nome": nome})
     Voce.objects.update_or_create(
-        prodotto=prodotto, defaults={"quantita": _quantita(dati), "presa": False}
+        prodotto=prodotto,
+        nota_chiave=nota.lower(),
+        defaults={"quantita": _quantita(dati), "presa": False},
+        create_defaults={"nota": nota, "quantita": _quantita(dati)},
     )
 
 
@@ -62,10 +79,10 @@ def _cancella(dati):
 
 def _finisci(dati):
     """Toglie le cose prese; quelle che mancano restano per la prossima volta."""
-    if not isinstance(dati["nomi"], list):
-        raise ValueError
-    chiavi = [chiave(nome) for nome in dati["nomi"]]
-    Voce.objects.filter(presa=True, prodotto__chiave__in=chiavi).delete()
+    # "nomi" arriva dalle pagine rimaste aperte da prima che ci fossero le note.
+    voci = dati["voci"] if "voci" in dati else [{"nome": nome} for nome in dati["nomi"]]
+    for voce in voci:
+        _voci(voce).filter(presa=True).delete()
 
 
 AZIONI = {
@@ -78,7 +95,10 @@ AZIONI = {
 
 
 def _voci(dati):
-    return Voce.objects.filter(prodotto__chiave=chiave(dati["nome"]))
+    return Voce.objects.filter(
+        prodotto__chiave=chiave(dati["nome"]),
+        nota_chiave=pulisci_nota(dati.get("nota", "")).lower(),
+    )
 
 
 def _quantita(dati):
@@ -94,9 +114,11 @@ def api_azione(request):
         dati = json.loads(request.body)
         azione = AZIONI[dati["azione"]]
         if "nome" in dati:
-            nome = pulisci(dati["nome"])
+            nome, nota = pulisci(dati["nome"]), pulisci_nota(dati.get("nota", ""))
+            if not 0 < len(nome) <= NOME_MAX or len(nota) > NOTA_MAX:
+                raise ValueError
             # Postgres non accetta il carattere nullo nei testi.
-            if not 0 < len(nome) <= NOME_MAX or "\0" in nome:
+            if "\0" in nome + nota:
                 raise ValueError
         azione(dati)
     except (ValueError, KeyError, TypeError, AttributeError):
