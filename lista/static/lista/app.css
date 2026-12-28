@@ -56,6 +56,13 @@ svg {
   position: sticky; top: 0; z-index: 1; background: var(--alto); color: var(--alto-testo);
   padding: calc(12px + env(safe-area-inset-top)) max(12px, calc(50vw - 308px)) 12px;
 }
+/* Aperta dalla schermata Home, iOS sfuma anche i primi 38px circa sotto la barra di stato
+   (https://bugs.webkit.org/show_bug.cgi?id=301994): i tasti partono più in basso. */
+@supports (-webkit-touch-callout: none) {
+  @media (display-mode: standalone) {
+    .alto { padding-top: calc(38px + env(safe-area-inset-top)); }
+  }
+}
 .tasti { display: flex; gap: 10px; }
 .tasti button {
   flex: 1; min-height: 52px; border-radius: 14px; font-weight: 700;
