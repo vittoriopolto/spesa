@@ -49,9 +49,9 @@ Finché il secret non c'è, a ogni push partono solo i test.
 Serve un Postgres locale con un utente `spesa` che possa creare database.
 
 ```sh
-python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+python3 -m venv venv && venv/bin/pip install -r requirements.txt
 cp .env.example .env    # DEBUG=1 e i dati del database
-.venv/bin/python manage.py migrate
-.venv/bin/python manage.py runserver 0.0.0.0:8000
-.venv/bin/python manage.py test
+venv/bin/python manage.py migrate
+venv/bin/python manage.py runserver 0.0.0.0:8000
+venv/bin/python manage.py test
 ```

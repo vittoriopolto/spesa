@@ -9,8 +9,8 @@ cd "$(dirname "$0")/.."
 UTENTE=$(stat -c %U .)
 come_utente() { runuser -u "$UTENTE" -- env HOME="$(getent passwd "$UTENTE" | cut -d: -f6)" "$@"; }
 
-[ -d .venv ] || come_utente python3 -m venv .venv
-come_utente .venv/bin/pip install -q --disable-pip-version-check -r requirements.txt
-come_utente .venv/bin/python manage.py migrate --noinput
-come_utente .venv/bin/python manage.py collectstatic --noinput
+[ -d venv ] || come_utente python3 -m venv venv
+come_utente venv/bin/pip install -q --disable-pip-version-check -r requirements.txt
+come_utente venv/bin/python manage.py migrate --noinput
+come_utente venv/bin/python manage.py collectstatic --noinput
 if systemctl is-enabled -q spesa 2>/dev/null; then systemctl restart spesa; fi
