@@ -1,0 +1,143 @@
+@font-face {
+  font-family: Nunito;
+  src: url("font/nunito.woff2") format("woff2");
+  font-weight: 200 1000;
+  font-display: swap;
+}
+
+/* Giorno: "Notte e panna" */
+:root {
+  color-scheme: light;
+  --alto: #1b2a4e; --alto-testo: #fbf6ea;
+  --sfondo: #fbf6ea; --box: #fff; --bordo: #e3dac5;
+  --testo: #2e323c; --tenue: #656978;
+  --apri: #a9c4ff; --apri-testo: #1b2a4e;
+  --vai: #6550c8; --vai-testo: #fff;
+  --chip: #e8eefc; --chip-testo: #274690;
+  --presa: #ece3cf; --presa-testo: #5f6270;
+  --cancella: #b3264a; --cancella-testo: #fff;
+}
+/* Notte: "Blu notte" */
+:root[data-tema="notte"] {
+  color-scheme: dark;
+  --alto: #10172a; --alto-testo: #f7efdd;
+  --sfondo: #182138; --box: #26314f; --bordo: #3a4769;
+  --testo: #f7efdd; --tenue: #b4bbd0;
+  --apri: #8fb6ff; --apri-testo: #10172a;
+  --vai: #bfaeff; --vai-testo: #1c1440;
+  --chip: #35426a; --chip-testo: #dbe6ff;
+  --presa: #131a2d; --presa-testo: #9aa3bd;
+  --cancella: #ff9bb0; --cancella-testo: #3d0a18;
+}
+
+* { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+html { background: var(--sfondo); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; min-height: 100dvh;
+  background: var(--sfondo); color: var(--testo);
+  font: 500 17px/1.4 Nunito, system-ui, sans-serif;
+}
+button, input { font: inherit; color: inherit; border: 0; background: none; padding: 0; margin: 0; }
+button { cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:active { opacity: .7; }
+button:disabled { opacity: .35; cursor: default; }
+:focus-visible { outline: 3px solid var(--vai); outline-offset: 2px; }
+.alto :focus-visible { outline-color: var(--alto-testo); }
+svg {
+  display: block; width: 20px; height: 20px; fill: none; stroke: currentColor;
+  stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round;
+}
+.apri { background: var(--apri); color: var(--apri-testo); }
+.vai { background: var(--vai); color: var(--vai-testo); }
+
+/* Tasti in alto e casella per aggiungere */
+.alto {
+  position: sticky; top: 0; z-index: 1; background: var(--alto); color: var(--alto-testo);
+  padding: calc(12px + env(safe-area-inset-top)) max(12px, calc(50vw - 308px)) 12px;
+}
+.tasti { display: flex; gap: 10px; }
+.tasti button {
+  flex: 1; min-height: 52px; border-radius: 14px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.pannello { display: grid; gap: 8px; margin-top: 10px; }
+.pannello input {
+  width: 100%; height: 48px; padding: 0 14px; border-radius: 12px;
+  background: var(--box); color: var(--testo);
+}
+input::placeholder { color: var(--tenue); opacity: 1; }
+.suggerimenti { background: var(--box); color: var(--testo); border-radius: 12px; overflow: hidden; }
+.suggerimenti:empty { display: none; }
+.suggerimenti button {
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  width: 100%; min-height: 44px; padding: 4px 14px; text-align: left; line-height: 1.2;
+}
+.suggerimenti button + button { border-top: 1px solid var(--bordo); }
+.suggerimenti span { overflow-wrap: anywhere; }
+.suggerimenti b { color: var(--chip-testo); font-weight: 800; }
+.suggerimenti small { color: var(--tenue); font-size: 14px; flex: none; }
+.metti { display: flex; gap: 10px; }
+.metti .vai { flex: 1; min-height: 48px; border-radius: 12px; font-weight: 700; }
+
+.quantita {
+  display: flex; align-items: center; flex: none; border-radius: 10px;
+  background: var(--chip); color: var(--chip-testo); font-weight: 700;
+}
+.quantita button { width: 38px; height: 44px; display: grid; place-items: center; }
+.quantita svg { width: 16px; height: 16px; }
+.quantita output { min-width: 20px; text-align: center; font-variant-numeric: tabular-nums; }
+.metti .quantita button { width: 46px; height: 48px; }
+
+/* Elenco: box separati ma bassi, perché la lista è lunga */
+main { max-width: 640px; margin: auto; padding: 0 10px calc(24px + env(safe-area-inset-bottom)); }
+.titolo { display: flex; align-items: center; gap: 8px; padding: 4px 0 2px 6px; }
+.titolo h1 { margin: 0; font-size: 20px; font-weight: 700; flex: 1; }
+.titolo span { color: var(--tenue); font-size: 15px; }
+.titolo button { width: 44px; height: 44px; display: grid; place-items: center; color: var(--chip-testo); }
+ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; }
+li {
+  display: flex; align-items: center; gap: 6px; min-height: 48px; padding: 1px 2px 1px 14px;
+  background: var(--box); border: 1px solid var(--bordo); border-radius: 12px;
+}
+.nome { flex: 1; font-weight: 600; line-height: 1.2; overflow-wrap: anywhere; }
+.numero {
+  flex: none; padding: 2px 9px; border-radius: 8px; font-weight: 700;
+  background: var(--chip); color: var(--chip-testo);
+}
+.togli { flex: none; width: 42px; height: 44px; display: grid; place-items: center; color: var(--tenue); }
+.ce, .rimetti {
+  flex: none; min-height: 44px; margin: 0 1px; padding: 0 15px; border-radius: 10px; font-weight: 700;
+  display: flex; align-items: center; gap: 6px;
+}
+.ce { background: var(--vai); color: var(--vai-testo); }
+.ce svg, .rimetti svg, .stato svg { width: 17px; height: 17px; }
+.presa { background: var(--presa); border-color: transparent; color: var(--presa-testo); }
+.presa .nome { font-weight: 500; }
+.presa .numero { background: none; color: inherit; padding: 2px 4px; }
+.stato { flex: none; display: flex; align-items: center; gap: 4px; font-size: 15px; }
+.rimetti { padding: 0 11px; font-size: 15px; color: var(--testo); box-shadow: inset 0 0 0 1.5px var(--tenue); min-height: 40px; margin: 2px 4px; }
+
+.avviso { margin: 10px 0 0; padding: 9px 14px; border-radius: 12px; background: var(--chip); color: var(--chip-testo); font-size: 15px; }
+.vuoto { text-align: center; color: var(--tenue); padding: 48px 20px; margin: 0; }
+
+dialog {
+  width: min(340px, calc(100vw - 40px)); padding: 22px; border: 0; border-radius: 20px;
+  background: var(--box); color: var(--testo);
+}
+dialog::backdrop { background: #0a0f1fb0; }
+dialog p { margin: 0 0 18px; font-size: 18px; overflow-wrap: anywhere; }
+dialog div { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+dialog button { min-height: 48px; border-radius: 12px; font-weight: 700; background: var(--chip); color: var(--chip-testo); }
+dialog .vai { background: var(--vai); color: var(--vai-testo); }
+dialog .pericolo { background: var(--cancella); color: var(--cancella-testo); }
+
+/* Pagina della password */
+.porta { min-height: 100dvh; display: grid; place-items: center; padding: 20px; }
+.porta form { width: min(320px, 100%); display: grid; gap: 10px; }
+.porta img { margin: auto; }
+.porta h1 { margin: 0 0 12px; text-align: center; font-size: 30px; }
+.porta label { font-weight: 700; }
+.porta input { width: 100%; height: 50px; padding: 0 14px; border-radius: 12px; background: var(--box); border: 1px solid var(--tenue); }
+.porta p { margin: 0; color: var(--cancella); font-weight: 700; }
+.porta .vai { min-height: 52px; border-radius: 14px; font-weight: 700; }

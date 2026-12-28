@@ -1,0 +1,31 @@
+{% load static %}<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Spesa</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#1b2a4e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spesa">
+<link rel="manifest" href="{% url 'manifest' %}">
+<link rel="icon" href="{% static 'lista/icona.svg' %}" type="image/svg+xml">
+<link rel="apple-touch-icon" href="{% static 'lista/icona-192.png' %}">
+<link rel="preload" href="{% static 'lista/font/nunito.woff2' %}" as="font" type="font/woff2" crossorigin>
+<script>
+// Prima del disegno della pagina, così non lampeggia: scelta salvata o tema del telefono.
+{
+  let tema;
+  try { tema = localStorage.getItem("spesa-tema"); } catch {}
+  document.documentElement.dataset.tema =
+    tema || (matchMedia("(prefers-color-scheme: dark)").matches ? "notte" : "giorno");
+}
+</script>
+<link rel="stylesheet" href="{% static 'lista/app.css' %}">
+{% block head %}{% endblock %}
+</head>
+<body>
+{% block body %}{% endblock %}
+</body>
+</html>

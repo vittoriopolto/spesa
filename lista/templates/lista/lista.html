@@ -1,0 +1,50 @@
+{% extends "lista/base.html" %}{% load static %}
+{% block head %}<script src="{% static 'lista/app.js' %}" defer></script>{% endblock %}
+{% block body %}
+<svg hidden>
+  <symbol id="i-piu" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-meno" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-ok" viewBox="0 0 24 24"><path d="M4 12.5l5.5 5.5L20 6.5"/></symbol>
+  <symbol id="i-rimetti" viewBox="0 0 24 24"><path d="M9 6L4 11l5 5M4 11h10a6 6 0 0 1 0 12"/></symbol>
+  <symbol id="i-luna" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5z"/></symbol>
+  <symbol id="i-sole" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></symbol>
+</svg>
+<header class="alto">
+  <div class="tasti">
+    <button id="aggiungi" class="apri" aria-expanded="false" aria-controls="pannello"></button>
+    <button id="modo" class="vai"></button>
+  </div>
+  <form id="pannello" class="pannello" hidden>
+    <input id="nome" aria-label="Cosa devi comprare?" placeholder="Cosa devi comprare?" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
+    <div id="suggerimenti" class="suggerimenti"></div>
+    <div class="metti">
+      <div class="quantita">
+        <button type="button" id="meno" aria-label="Diminuisci la quantità"><svg><use href="#i-meno"/></svg></button>
+        <output id="quanti">1</output>
+        <button type="button" id="piu" aria-label="Aumenta la quantità"><svg><use href="#i-piu"/></svg></button>
+      </div>
+      <button class="vai">Metti in lista</button>
+    </div>
+  </form>
+</header>
+<main>
+  <p id="avviso" class="avviso" role="status" hidden></p>
+  <div class="titolo">
+    <h1>Elenco spesa</h1>
+    <span id="conto" aria-live="polite"></span>
+    <button id="tema"></button>
+  </div>
+  <ul id="elenco"></ul>
+  <p id="vuoto" class="vuoto" hidden>L'elenco è vuoto. Tocca <b>Aggiungi</b> per iniziare.</p>
+</main>
+<dialog id="popup" aria-labelledby="domanda">
+  <p id="domanda"></p>
+  <div>
+    <button id="no">Annulla</button>
+    <button id="si"></button>
+  </div>
+</dialog>
+<input type="hidden" id="csrf" value="{{ csrf_token }}">
+{{ stato|json_script:"stato" }}
+{% endblock %}

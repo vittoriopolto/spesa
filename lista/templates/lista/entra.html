@@ -1,0 +1,11 @@
+{% extends "lista/base.html" %}{% load static %}
+{% block body %}
+<main class="porta"><form method="post">{% csrf_token %}
+  <img src="{% static 'lista/icona.svg' %}" alt="" width="84" height="84">
+  <h1>Spesa</h1>
+  <label for="password">Password</label>
+  <input type="password" id="password" name="password" required autofocus autocomplete="current-password">
+  {% if errore %}<p role="alert">{{ errore }}</p>{% endif %}
+  <button class="vai">Entra</button>
+</form></main>
+{% endblock %}
