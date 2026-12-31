@@ -15,10 +15,11 @@
   };
 
   // --- Stato ---
-  let { voci, prodotti } = JSON.parse($("stato").textContent);
+  let { voci, prodotti, categorie, categoria_di: categoriaDi } = JSON.parse($("stato").textContent);
   let inSpesa = memoria.leggi("spesa-in-corso", false);
   let aperto = false;
   let quanti = 1;
+  let scelta = null; // categoria scelta a mano per la cosa che si sta aggiungendo
 
   // Stesse regole di pulisci(), pulisci_nota() e chiave() in models.py
   const pulisci = (nome) => {
@@ -34,6 +35,10 @@
     pulisciNota(a.nota).toLowerCase() === pulisciNota(b.nota).toLowerCase();
   const trova = (riga) => voci.find((v) => stessa(v, riga));
 
+  const noto = (nome) => prodotti.find((p) => chiave(p) === chiave(nome));
+  const ALTRO = "altro";
+  const categoria = (nome) => categoriaDi[noto(nome)] || ALTRO;
+
   // --- Azioni: subito sullo schermo, poi al server. Senza rete aspettano in coda. ---
   let coda = memoria.leggi("spesa-coda", []);
   let invio = false;
@@ -44,11 +49,11 @@
     if (a.azione === "metti") {
       if (voce) Object.assign(voce, { quantita: a.quantita, presa: false });
       else {
-        const noto = prodotti.find((p) => chiave(p) === chiave(a.nome));
-        if (!noto) prodotti.push(pulisci(a.nome));
-        voci.unshift({ nome: noto || pulisci(a.nome), nota: pulisciNota(a.nota), quantita: a.quantita, presa: false });
+        if (!noto(a.nome)) prodotti.push(pulisci(a.nome));
+        voci.unshift({ nome: noto(a.nome), nota: pulisciNota(a.nota), quantita: a.quantita, presa: false });
       }
     }
+    if (a.categoria && noto(a.nome)) categoriaDi[noto(a.nome)] = a.categoria;
     if (a.azione === "quantita" && voce) voce.quantita = a.quantita;
     if (a.azione === "segna" && voce) voce.presa = a.presa;
     if (a.azione === "cancella") voci = voci.filter((v) => v !== voce);
@@ -74,7 +79,7 @@
   };
 
   const ricevi = (stato) => {
-    ({ voci, prodotti } = stato);
+    ({ voci, prodotti, categorie, categoria_di: categoriaDi } = stato);
     disegna();
   };
 
@@ -157,10 +162,13 @@
   };
 
   const riga = (v) => {
-    const nome = el("span", "nome", v.nome);
-    if (v.nota) nome.append(el("small", "", v.nota));
     const { nome: n, nota } = v;
     const intero = nota ? `${n}, ${nota}` : n;
+    // Mentre si prepara l'elenco, toccando il nome si cambia categoria.
+    const nome = v.presa || inSpesa
+      ? el("span", "nome", n)
+      : tasto("nome", `Cambia categoria: ${intero}`, () => scegliCategoria(n), n);
+    if (nota) nome.append(el("small", "", nota));
     const numero = () => el("span", "numero", "×" + v.quantita);
     if (v.presa) {
       return el("li", "presa", nome, numero(),
@@ -184,6 +192,11 @@
         () => esegui({ azione: "cancella", nome: n, nota }), true), icona("x")));
   };
 
+  const gruppo = (titolo, righe) => {
+    const h2 = el("h2", "", titolo, el("span", "", String(righe.length)));
+    return el("section", "", h2, el("ul", "", ...righe.map(riga)));
+  };
+
   function disegna() {
     const mancano = voci.filter((v) => !v.presa);
     const prese = voci.filter((v) => v.presa);
@@ -204,7 +217,13 @@
 
     // Ridisegnando le righe il tasto attivo sparisce: lo ritrova per chi usa la tastiera.
     const attivo = $("elenco").contains(document.activeElement) && document.activeElement.getAttribute("aria-label");
-    $("elenco").replaceChildren(...[...mancano, ...prese].map(riga));
+    $("elenco").replaceChildren(
+      ...categorie
+        .map(([codice, titolo]) => [titolo, mancano.filter((v) => categoria(v.nome) === codice)])
+        .concat([["Fatto ✅", prese]])
+        .filter(([, righe]) => righe.length)
+        .map(([titolo, righe]) => gruppo(titolo, righe)),
+    );
     if (attivo) $("elenco").querySelector(`[aria-label="${CSS.escape(attivo)}"]`)?.focus({ preventScroll: true });
     disegnaPannello();
   }
@@ -215,6 +234,10 @@
     $("piu").disabled = quanti >= QUANTITA_MAX;
 
     const testo = pulisci($("nome").value);
+    if ($("categoria").options.length !== categorie.length) {
+      $("categoria").replaceChildren(...categorie.map(([codice, titolo]) => new Option(titolo, codice)));
+    }
+    $("categoria").value = scelta || categoria(testo);
     const cercato = senzaAccenti(testo);
     const box = $("suggerimenti");
     if (!testo || prodotti.some((p) => chiave(p) === chiave(testo))) return box.replaceChildren();
@@ -228,6 +251,7 @@
     }
     const scegli = (nome) => () => {
       $("nome").value = nome;
+      scelta = null; // un prodotto già noto ha la sua
       disegnaPannello();
       $("nome").focus();
     };
@@ -261,6 +285,22 @@
   };
   $("popup").onclick = (e) => { if (e.target === $("popup")) $("popup").close(); };
 
+  // --- Cambiare categoria a una cosa in elenco ---
+  function scegliCategoria(nome) {
+    $("scelta-titolo").textContent = `Dove metto «${nome}»?`;
+    $("scelta-categorie").replaceChildren(...categorie.map(([codice, titolo]) => {
+      const b = tasto("", "", () => {
+        $("scelta").close();
+        if (codice !== categoria(nome)) esegui({ azione: "categoria", nome, categoria: codice });
+      }, titolo);
+      b.setAttribute("aria-pressed", codice === categoria(nome));
+      return b;
+    }));
+    $("scelta").showModal();
+  }
+  $("scelta-chiudi").onclick = () => $("scelta").close();
+  $("scelta").onclick = (e) => { if (e.target === $("scelta")) $("scelta").close(); };
+
   // --- Aggiungere ---
   function metti() {
     const nome = pulisci($("nome").value);
@@ -271,14 +311,28 @@
       const totale = quanti + (voce && !voce.presa ? voce.quantita : 0);
       $("nome").value = $("nota").value = "";
       const quantita = Math.min(totale, QUANTITA_MAX);
+      const azione = { azione: "metti", nome, nota, quantita };
+      if (scelta) azione.categoria = scelta;
       quanti = 1;
-      esegui({ azione: "metti", nome, nota, quantita });
-      scrollTo({ top: 0 });
+      scelta = null;
+      esegui(azione);
+      mostra(nome);
     }
     $("nome").focus();
   }
+  // Porta la categoria della cosa appena aggiunta subito sotto i tasti.
+  function mostra(nome) {
+    const titolo = categorie.find(([codice]) => codice === categoria(nome))[1];
+    const sezione = [...$("elenco").children].find((s) => s.querySelector("h2").firstChild.data === titolo);
+    const alto = document.querySelector(".alto").offsetHeight;
+    scrollTo({ top: sezione.getBoundingClientRect().top + scrollY - alto });
+  }
   $("pannello").onsubmit = (e) => { e.preventDefault(); metti(); };
-  $("nome").oninput = disegnaPannello;
+  $("nome").oninput = () => {
+    if (!$("nome").value.trim()) scelta = null;
+    disegnaPannello();
+  };
+  $("categoria").onchange = () => { scelta = $("categoria").value; };
   // La casella resta attiva, così la tastiera del telefono non va e viene.
   for (const id of ["meno", "piu", "suggerimenti"]) $(id).onmousedown = (e) => e.preventDefault();
   $("meno").onclick = () => { quanti--; disegnaPannello(); };

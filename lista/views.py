@@ -11,6 +11,7 @@ from .models import (
     NOME_MAX,
     NOTA_MAX,
     QUANTITA_MAX,
+    Categoria,
     Prodotto,
     Voce,
     chiave,
@@ -20,6 +21,7 @@ from .models import (
 
 
 def stato():
+    prodotti = list(Prodotto.objects.values_list("nome", "categoria"))
     return {
         "voci": [
             {
@@ -30,7 +32,10 @@ def stato():
             }
             for v in Voce.objects.select_related("prodotto")
         ],
-        "prodotti": list(Prodotto.objects.values_list("nome", flat=True)),
+        "prodotti": [nome for nome, _ in prodotti],
+        # A parte e non dentro "prodotti", che le pagine rimaste aperte leggono come nomi.
+        "categorie": Categoria.choices,
+        "categoria_di": dict(prodotti),
     }
 
 
@@ -55,6 +60,9 @@ def _metti(dati):
     """Mette un prodotto in elenco (o ce lo rimette) con la quantità indicata."""
     nome, nota = pulisci(dati["nome"]), pulisci_nota(dati.get("nota", ""))
     prodotto, _ = Prodotto.objects.get_or_create(chiave=chiave(nome), defaults={"nome": nome})
+    # Arriva solo se è stata scelta a mano: altrimenti resta quella che il prodotto ha già.
+    if "categoria" in dati:
+        _cambia_categoria(dati)
     Voce.objects.update_or_create(
         prodotto=prodotto,
         nota_chiave=nota.lower(),
@@ -65,6 +73,11 @@ def _metti(dati):
 
 def _cambia_quantita(dati):
     _voci(dati).update(quantita=_quantita(dati))
+
+
+def _cambia_categoria(dati):
+    categoria = Categoria(dati["categoria"])
+    Prodotto.objects.filter(chiave=chiave(dati["nome"])).update(categoria=categoria)
 
 
 def _segna(dati):
@@ -88,6 +101,7 @@ def _finisci(dati):
 AZIONI = {
     "metti": _metti,
     "quantita": _cambia_quantita,
+    "categoria": _cambia_categoria,
     "segna": _segna,
     "cancella": _cancella,
     "finisci": _finisci,

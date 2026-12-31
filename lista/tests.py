@@ -1,8 +1,9 @@
 import json
+from importlib import import_module
 
 from django.test import TestCase
 
-from .models import Prodotto, Voce
+from .models import Categoria, Prodotto, Voce
 
 
 class ListaTest(TestCase):
@@ -88,6 +89,33 @@ class ListaTest(TestCase):
         self.azione("segna", nome="Latte", presa=True)
         self.assertEqual(self.azione("finisci", nomi=["Latte"])["voci"], [])
 
+    def test_la_categoria_scelta_resta_al_prodotto(self):
+        self.azione("metti", nome="Crocchette", quantita=1, categoria="mici")
+        self.azione("cancella", nome="Crocchette")
+        stato = self.azione("metti", nome="crocchette", quantita=1)
+        self.assertEqual(stato["categoria_di"]["Crocchette"], "mici")
+
+    def test_senza_categoria_va_in_altro(self):
+        stato = self.azione("metti", nome="Salsa tahina", quantita=1)
+        self.assertEqual(stato["categoria_di"]["Salsa tahina"], "altro")
+
+    def test_cambia_categoria(self):
+        self.azione("metti", nome="Salsa tahina", quantita=1)
+        stato = self.azione("categoria", nome="salsa tahina", categoria="scatolame")
+        self.assertEqual(stato["categoria_di"]["Salsa tahina"], "scatolame")
+
+    def test_i_prodotti_iniziali_hanno_una_categoria(self):
+        assegna = import_module("lista.migrations.0004_categorie").CATEGORIE
+        self.assertLessEqual(set(assegna), set(Categoria.values))
+        di = self.client.get("/api/stato/").json()["categoria_di"]
+        self.assertEqual((di["Mele"], di["Latte"], di["Tonno"]), ("frutta-verdura", "frigo", "scatolame"))
+
+    def test_la_migrazione_riconosce_anche_i_nomi_piu_lunghi(self):
+        trova = import_module("lista.migrations.0004_categorie").trova
+        self.assertEqual(trova("latte senza lattosio"), "frigo")
+        self.assertEqual(trova("pizza surgelata margherita"), "surgelati")
+        self.assertEqual(trova("melassa"), None)
+
     def test_richieste_sbagliate(self):
         for dati in (
             {"azione": "metti", "nome": "  ", "quantita": 1},
@@ -102,6 +130,9 @@ class ListaTest(TestCase):
             {"azione": "metti", "nome": "Latte", "nota": None, "quantita": 1},
             {"azione": "finisci", "nomi": [1]},
             {"azione": "finisci", "voci": ["Latte"]},
+            {"azione": "metti", "nome": "Latte", "quantita": 1, "categoria": "boh"},
+            {"azione": "categoria", "nome": "Latte", "categoria": None},
+            {"azione": "categoria", "categoria": "frigo"},
             {"azione": "boh"},
         ):
             with self.subTest(dati):

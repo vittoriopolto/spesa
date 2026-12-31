@@ -18,7 +18,10 @@
   <form id="pannello" class="pannello" hidden>
     <input id="nome" aria-label="Cosa devi comprare?" placeholder="Cosa devi comprare?" maxlength="80" autocomplete="off" autocapitalize="sentences" enterkeyhint="done">
     <div id="suggerimenti" class="suggerimenti"></div>
-    <input id="nota" class="nota" aria-label="Nota, facoltativa" placeholder="Nota (facoltativa)" maxlength="120" autocomplete="off" enterkeyhint="done">
+    <div class="dettagli">
+      <select id="categoria" aria-label="Categoria"></select>
+      <input id="nota" aria-label="Nota, facoltativa" placeholder="Nota (facoltativa)" maxlength="120" autocomplete="off" enterkeyhint="done">
+    </div>
     <div class="metti">
       <div class="quantita">
         <button type="button" id="meno" aria-label="Diminuisci la quantità"><svg><use href="#i-meno"/></svg></button>
@@ -36,7 +39,7 @@
     <span id="conto" aria-live="polite"></span>
     <button id="tema"></button>
   </div>
-  <ul id="elenco"></ul>
+  <div id="elenco"></div>
   <p id="vuoto" class="vuoto" hidden>L'elenco è vuoto. Tocca <b>Aggiungi</b> per iniziare.</p>
 </main>
 <dialog id="popup" aria-labelledby="domanda">
@@ -45,6 +48,11 @@
     <button id="no">Annulla</button>
     <button id="si"></button>
   </div>
+</dialog>
+<dialog id="scelta" aria-labelledby="scelta-titolo">
+  <p id="scelta-titolo"></p>
+  <div id="scelta-categorie"></div>
+  <button id="scelta-chiudi">Annulla</button>
 </dialog>
 <input type="hidden" id="csrf" value="{{ csrf_token }}">
 {{ stato|json_script:"stato" }}

@@ -5,6 +5,24 @@ NOTA_MAX = 120
 QUANTITA_MAX = 999
 
 
+class Categoria(models.TextChoices):
+    """L'ordine è quello dell'elenco. Per aggiungerne una basta una riga qui e la migrazione."""
+
+    FRUTTA_VERDURA = "frutta-verdura", "Frutta e verdura"
+    CARNE_PESCE = "carne-pesce", "Carne e pesce"
+    FORMAGGI_SALUMI = "formaggi-salumi", "Formaggi e salumi"
+    FRIGO = "frigo", "Frigo"
+    SURGELATI = "surgelati", "Surgelati"
+    PANE_PASTA = "pane-pasta", "Pane e pasta"
+    SCATOLAME = "scatolame", "Scatolame"
+    COLAZIONE = "colazione", "Colazione"
+    BEVANDE = "bevande", "Bevande"
+    CASA = "casa", "Cose casa"
+    IGIENE = "igiene", "Igiene persona"
+    MICI = "mici", "Mici"
+    ALTRO = "altro", "Altro"
+
+
 def pulisci(nome):
     """Spazi in ordine e iniziale maiuscola: " pane  integrale" -> "Pane integrale"."""
     nome = " ".join(nome.split())
@@ -25,6 +43,10 @@ class Prodotto(models.Model):
     nome = models.CharField(max_length=NOME_MAX)
     # Nome in minuscolo: "Latte" e "latte" sono lo stesso prodotto.
     chiave = models.CharField(max_length=NOME_MAX * 2, unique=True)
+    # Sta sul prodotto, non sulla riga: la volta dopo è già quella giusta.
+    categoria = models.CharField(
+        max_length=20, choices=Categoria.choices, default=Categoria.ALTRO
+    )
 
     class Meta:
         ordering = ["chiave"]

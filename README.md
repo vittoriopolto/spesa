@@ -6,6 +6,7 @@ Elenco della spesa condiviso, pensato per il telefono. Django 5.2 e PostgreSQL.
 
 - **Aggiungi**: scrivi un prodotto, scegli la quantità con − e + e mettilo in lista. I prodotti nuovi entrano da soli nei suggerimenti.
 - **Nota**: facoltativa, compare in piccolo sotto il nome. Con note diverse la stessa cosa può stare in elenco più volte. La nota sparisce insieme alla riga.
+- **Categorie**: l'elenco è diviso per categoria. Si sceglie quando si aggiunge una cosa oppure toccandone il nome in elenco, e l'app se la ricorda. L'elenco delle categorie sta in `lista/models.py`.
 - **X** cancella una cosa dall'elenco, dopo una conferma.
 - **Inizia spesa**: al posto della X compare **C'è**. Le cose prese cambiano colore e vanno in fondo; **Rimetti** le riporta tra quelle da prendere.
 - **Finisci spesa** toglie le cose prese. Quelle che mancano restano in lista.
