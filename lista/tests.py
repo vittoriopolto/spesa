@@ -106,7 +106,7 @@ class ListaTest(TestCase):
 
     def test_i_prodotti_iniziali_hanno_una_categoria(self):
         assegna = import_module("lista.migrations.0004_categorie").CATEGORIE
-        self.assertLessEqual(set(assegna), set(Categoria.values))
+        self.assertLessEqual(set(assegna), set(Categoria.objects.values_list("codice", flat=True)))
         di = self.client.get("/api/stato/").json()["categoria_di"]
         self.assertEqual((di["Mele"], di["Latte"], di["Tonno"]), ("frutta-verdura", "frigo", "scatolame"))
 
@@ -115,6 +115,42 @@ class ListaTest(TestCase):
         self.assertEqual(trova("latte senza lattosio"), "frigo")
         self.assertEqual(trova("pizza surgelata margherita"), "surgelati")
         self.assertEqual(trova("melassa"), None)
+
+    def codici(self, stato):
+        return [codice for codice, _ in stato["categorie"]]
+
+    def test_ordina_le_categorie(self):
+        prima = self.codici(self.client.get("/api/stato/").json())
+        nuovo = [c for c in prima if c != "surgelati"] + ["surgelati"]
+        self.assertEqual(self.codici(self.azione("ordina_categorie", codici=nuovo)), nuovo)
+
+    def test_ordinando_non_si_perdono_le_categorie_sconosciute_al_telefono(self):
+        prima = self.codici(self.client.get("/api/stato/").json())
+        dopo = self.codici(self.azione("ordina_categorie", codici=["mici", "frigo"]))
+        self.assertEqual(dopo, ["mici", "frigo"] + [c for c in prima if c not in ("mici", "frigo")])
+
+    def test_nuova_categoria_prima_di_altro_e_senza_doppioni(self):
+        self.azione("nuova_categoria", nome="feste di Natale")
+        stato = self.azione("nuova_categoria", nome="Feste  di natale")
+        self.assertEqual([n for _, n in stato["categorie"]][-2:], ["Feste di Natale", "Altro"])
+        self.assertEqual(len(stato["categorie"]), 14)
+
+    def test_nomi_diversi_con_lo_stesso_codice(self):
+        self.azione("nuova_categoria", nome="Caffè")
+        stato = self.azione("nuova_categoria", nome="Caffe!")
+        self.assertEqual(self.codici(stato)[-3:], ["caffe", "caffe-2", "altro"])
+
+    def test_eliminando_una_categoria_i_prodotti_vanno_in_altro(self):
+        stato = self.azione("elimina_categoria", codice="frigo")
+        self.assertNotIn("frigo", self.codici(stato))
+        self.assertEqual(stato["categoria_di"]["Latte"], "altro")
+        # Un telefono senza rete l'aveva scelta prima: la cosa va in elenco lo stesso.
+        stato = self.azione("metti", nome="Kefir", quantita=1, categoria="frigo")
+        self.assertEqual(stato["categoria_di"]["Kefir"], "altro")
+
+    def test_la_pagina_admin_si_apre(self):
+        self.assertRedirects(self.client.get("/admin"), "/admin/", status_code=301)
+        self.assertContains(self.client.get("/admin/"), "Categorie")
 
     def test_richieste_sbagliate(self):
         for dati in (
@@ -130,7 +166,13 @@ class ListaTest(TestCase):
             {"azione": "metti", "nome": "Latte", "nota": None, "quantita": 1},
             {"azione": "finisci", "nomi": [1]},
             {"azione": "finisci", "voci": ["Latte"]},
-            {"azione": "metti", "nome": "Latte", "quantita": 1, "categoria": "boh"},
+            {"azione": "categoria", "nome": "Latte", "categoria": "boh"},
+            {"azione": "ordina_categorie", "codici": ["boh"]},
+            {"azione": "ordina_categorie", "codici": ["frigo", "frigo"]},
+            {"azione": "nuova_categoria", "nome": "x" * 31},
+            {"azione": "nuova_categoria", "nome": " "},
+            {"azione": "elimina_categoria", "codice": "altro"},
+            {"azione": "elimina_categoria", "codice": "a\0"},
             {"azione": "categoria", "nome": "Latte", "categoria": None},
             {"azione": "categoria", "categoria": "frigo"},
             {"azione": "boh"},

@@ -37,7 +37,10 @@
 
   const noto = (nome) => prodotti.find((p) => chiave(p) === chiave(nome));
   const ALTRO = "altro";
-  const categoria = (nome) => categoriaDi[noto(nome)] || ALTRO;
+  const categoria = (nome) => {
+    const codice = categoriaDi[noto(nome)];
+    return categorie.some(([c]) => c === codice) ? codice : ALTRO;
+  };
 
   // --- Azioni: subito sullo schermo, poi al server. Senza rete aspettano in coda. ---
   let coda = memoria.leggi("spesa-coda", []);
@@ -234,7 +237,7 @@
     $("piu").disabled = quanti >= QUANTITA_MAX;
 
     const testo = pulisci($("nome").value);
-    if ($("categoria").options.length !== categorie.length) {
+    if ([...$("categoria").options].map((o) => o.value + o.text).join() !== categorie.map((c) => c.join("")).join()) {
       $("categoria").replaceChildren(...categorie.map(([codice, titolo]) => new Option(titolo, codice)));
     }
     $("categoria").value = scelta || categoria(testo);

@@ -1,0 +1,32 @@
+{% extends "lista/base.html" %}{% load static %}
+{% block head %}<script src="{% static 'lista/admin.js' %}" defer></script>{% endblock %}
+{% block body %}
+<svg hidden>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-maniglia" viewBox="0 0 24 24"><path d="M5 8h14M5 12h14M5 16h14"/></symbol>
+</svg>
+<div class="admin">
+  <header class="alto">
+    <a class="indietro apri" href="{% url 'lista' %}">Elenco</a>
+    <h1>Categorie</h1>
+  </header>
+  <main>
+    <p id="avviso" class="avviso" role="status" hidden></p>
+    <p class="aiuto">Trascina dalle tre righe: l'elenco della spesa segue quest'ordine.</p>
+    <ul id="categorie"></ul>
+    <form id="nuova">
+      <input id="nome" aria-label="Nuova categoria" placeholder="Nuova categoria" maxlength="{{ nome_max }}" autocomplete="off" autocapitalize="sentences" enterkeyhint="done" required>
+      <button class="vai">Aggiungi</button>
+    </form>
+  </main>
+</div>
+<dialog id="popup" aria-labelledby="domanda">
+  <p id="domanda"></p>
+  <div>
+    <button id="no">Annulla</button>
+    <button id="si" class="pericolo">Elimina</button>
+  </div>
+</dialog>
+<input type="hidden" id="csrf" value="{{ csrf_token }}">
+{{ stato|json_script:"stato" }}
+{% endblock %}

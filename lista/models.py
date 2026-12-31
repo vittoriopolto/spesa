@@ -3,24 +3,9 @@ from django.db import models
 NOME_MAX = 80
 NOTA_MAX = 120
 QUANTITA_MAX = 999
-
-
-class Categoria(models.TextChoices):
-    """L'ordine è quello dell'elenco. Per aggiungerne una basta una riga qui e la migrazione."""
-
-    FRUTTA_VERDURA = "frutta-verdura", "Frutta e verdura"
-    CARNE_PESCE = "carne-pesce", "Carne e pesce"
-    FORMAGGI_SALUMI = "formaggi-salumi", "Formaggi e salumi"
-    FRIGO = "frigo", "Frigo"
-    SURGELATI = "surgelati", "Surgelati"
-    PANE_PASTA = "pane-pasta", "Pane e pasta"
-    SCATOLAME = "scatolame", "Scatolame"
-    COLAZIONE = "colazione", "Colazione"
-    BEVANDE = "bevande", "Bevande"
-    CASA = "casa", "Cose casa"
-    IGIENE = "igiene", "Igiene persona"
-    MICI = "mici", "Mici"
-    ALTRO = "altro", "Altro"
+CATEGORIA_MAX = 30
+# Ci finisce tutto ciò che non ha una categoria sua: non si può eliminare.
+ALTRO = "altro"
 
 
 def pulisci(nome):
@@ -37,6 +22,20 @@ def chiave(nome):
     return pulisci(nome).lower()
 
 
+class Categoria(models.Model):
+    """Si ordinano e si aggiungono dalla pagina /admin."""
+
+    codice = models.CharField(max_length=20, primary_key=True)
+    nome = models.CharField(max_length=CATEGORIA_MAX)
+    posizione = models.PositiveSmallIntegerField()
+
+    class Meta:
+        ordering = ["posizione", "nome"]
+
+    def __str__(self):
+        return self.nome
+
+
 class Prodotto(models.Model):
     """Tutto ciò che è stato aggiunto almeno una volta: alimenta i suggerimenti."""
 
@@ -44,9 +43,7 @@ class Prodotto(models.Model):
     # Nome in minuscolo: "Latte" e "latte" sono lo stesso prodotto.
     chiave = models.CharField(max_length=NOME_MAX * 2, unique=True)
     # Sta sul prodotto, non sulla riga: la volta dopo è già quella giusta.
-    categoria = models.CharField(
-        max_length=20, choices=Categoria.choices, default=Categoria.ALTRO
-    )
+    categoria = models.ForeignKey(Categoria, on_delete=models.PROTECT, default=ALTRO)
 
     class Meta:
         ordering = ["chiave"]

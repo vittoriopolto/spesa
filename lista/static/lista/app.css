@@ -139,6 +139,20 @@ button.nome { align-self: stretch; text-align: left; }
 .avviso { margin: 10px 0 0; padding: 9px 14px; border-radius: 12px; background: var(--chip); color: var(--chip-testo); font-size: 15px; }
 .vuoto { text-align: center; color: var(--tenue); padding: 48px 20px; margin: 0; }
 
+.gestisci { display: table; margin: 14px auto 0; padding: 10px 16px; color: var(--tenue); font-size: 15px; }
+
+/* Pagina /admin */
+.admin .alto { display: flex; align-items: center; gap: 12px; }
+.indietro { display: flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 12px; font-weight: 700; text-decoration: none; }
+.admin h1 { margin: 0; font-size: 20px; }
+.aiuto { margin: 12px 6px; color: var(--tenue); font-size: 15px; }
+#categorie li { padding: 1px 2px; }
+#categorie li.presa-in-mano { border-color: var(--vai); box-shadow: 0 0 0 2px var(--vai); }
+.maniglia { flex: none; width: 48px; height: 44px; display: grid; place-items: center; color: var(--tenue); touch-action: none; cursor: grab; }
+#nuova { display: flex; gap: 8px; margin-top: 14px; }
+#nuova input { flex: 1; height: 48px; padding: 0 14px; border-radius: 12px; background: var(--box); border: 1px solid var(--bordo); }
+#nuova button { min-height: 48px; padding: 0 18px; border-radius: 12px; font-weight: 700; }
+
 dialog {
   width: min(340px, calc(100vw - 40px)); padding: 22px; border: 0; border-radius: 20px;
   background: var(--box); color: var(--testo);
